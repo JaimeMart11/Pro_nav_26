@@ -8,7 +8,7 @@ const CONFIG = {
   // Para cambiarla: abre index.html?generar=TuNuevaClave y pega el resultado aquí.
   claveHash: "3286423e6cae2a1513253aba40b1b74022b8ebd627a021c15f76d01bb33797b0",
   pista: "", // opcional: una pista que se ve bajo el campo
-  inicioRelacion: "2025-06-21", // contador de días
+  inicioRelacion: "2025-10-04", // contador de días
   mes: "2026-12",               // año-mes del calendario
   zona: "America/Bogota",
   tituloPantalla: "Para Lau",
