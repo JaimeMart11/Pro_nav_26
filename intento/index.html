@@ -107,10 +107,16 @@ audio{width:100%;margin:1rem 0}
   </div>
 </section>
 
-<script src="contenido.js"></script>
+<script src="contenido.js?v=3"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+/* Diagnóstico visible si algo falla */
+window.addEventListener("error", e => { if (/contenido.js no carg/.test(e.message)) return; $("err").textContent = "Error: " + (e.message || "desconocido"); });
+if (typeof CONFIG === "undefined" || typeof DIAS === "undefined") {
+  $("err").textContent = "No se cargó contenido.js: debe estar en la misma carpeta que index.html, con ese nombre exacto.";
+  throw new Error("contenido.js no cargó");
+}
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
