@@ -75,6 +75,25 @@ audio{width:100%;margin:1rem 0}
 .item b{font-family:var(--script);font-size:1.4rem;color:var(--prof);font-weight:700;display:block}
 .acord{width:100%;text-align:left;background:#fff;border:1.5px solid var(--rosa);border-radius:var(--r);padding:1rem 1.2rem;margin-bottom:.7rem;font-family:var(--script);font-size:1.5rem;color:var(--prof);font-weight:700}
 .acord+.cuerpo{background:#fff;border-radius:var(--r);padding:1rem 1.2rem;margin:-.3rem 0 .9rem}
+.peo,.cielo{display:block;width:min(100%,340px);margin:0 auto}
+.pt{transform-box:fill-box;transform-origin:50% 100%;animation:flor 1.2s cubic-bezier(.2,.8,.3,1) both}
+@keyframes flor{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.vela{display:block;width:130px;margin:0 auto .5rem}
+.llama{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transition:opacity .4s}
+.llama.on{opacity:1;animation:tm .15s infinite alternate}
+@keyframes tm{to{transform:scale(1.06,.94) rotate(2deg)}}
+.op{font-family:var(--sans);font-size:1.05rem;font-weight:500}
+.sopa{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;background:#fff;padding:6px;border-radius:var(--r);box-shadow:0 10px 30px -18px var(--prof)}
+.sopa button{aspect-ratio:1;border:0;border-radius:6px;background:#fff7f8;font-weight:600;font-size:min(4vw,1rem);padding:0;color:var(--tinta)}
+.sopa button.sel{background:var(--rosa2);color:#fff}
+.sopa button.ok{background:var(--rosa);color:#fff}
+.pals{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:1rem 0}
+.pals span{padding:.15rem .7rem;border-radius:999px;background:#fff;border:1px solid var(--rosa);font-size:.85rem}
+.pals span.hecha{text-decoration:line-through;opacity:.5}
+.pz{display:grid;gap:2px;width:100%;margin-top:1rem}
+.pz.listo{gap:0}
+.pz button{border:0;padding:0;border-radius:4px;background-color:#fbe3e9}
+.pz button.sel{outline:3px solid var(--rosa2);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -234,6 +253,7 @@ function abrirDia(n) {
   $("visor").hidden = false; $("visor").scrollTop = 0;
   document.body.style.overflow = "hidden";
   enlazar(n, d);
+  (I[d.tipo] || (() => {}))(d, n);
   pintar();
 }
 $("cerrar").onclick = () => {
@@ -263,8 +283,102 @@ const R = {
   collage: d => `<div class="collage">${(d.fotos || []).map(s => img(s, "")).join("")}</div>${d.texto ? `<p class="frase">${esc(d.texto)}</p>` : ""}`,
   pendiente: (d, n) => `<h2>Día ${n}</h2><p class="vacio">Esta sorpresa está en preparación.</p>`
 };
-["peonia", "estrellas", "velita", "sopa", "puzzle"].forEach(t => R[t] = R.pendiente);
-R.estrellas = d => `<h2>El cielo del día que nos conocimos</h2>${img(d.src)}<p class="pie">${esc([d.fecha, d.lugar, d.hora].filter(Boolean).join(" · "))}</p>`;
+/* ---------- Interactivos ---------- */
+const I = {};
+const rand = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const frase = d => d.frase ? `<p class="frase">${esc(d.frase)}</p>` : "";
+
+R.peonia = d => `${titulo(d)}<svg class="peo" id="peo" viewBox="-100 -100 200 200" role="img" aria-label="Peonia floreciendo"></svg><div class="fila" style="max-width:260px;margin:.6rem auto"><button class="btn sec" id="rep">Florecer otra vez</button></div>${frase(d)}`;
+I.peonia = () => {
+  const anillos = [[9, 24, 46, 34, "#fbd3dd"], [8, 24, 42, 26, "#f8bccb"], [7, 22, 36, 19, "#f4a6b8"], [6, 20, 28, 12, "#ee8fa9"], [5, 16, 20, 7, "#e4789a"]];
+  const pintar = () => {
+    let h = "";
+    anillos.forEach(([n, rx, ry, off, f], i) => { for (let j = 0; j < n; j++) h += `<g transform="rotate(${360 / n * j + i * 17})"><ellipse class="pt" cy="${-off}" rx="${rx}" ry="${ry}" fill="${f}" stroke="#fff" stroke-opacity=".5" style="animation-delay:${(i * .5 + j * .06).toFixed(2)}s"/></g>`; });
+    $("peo").innerHTML = h + `<circle class="pt" r="6" fill="#f7d774" style="animation-delay:2.7s"/>`;
+  };
+  pintar(); $("rep").onclick = pintar;
+};
+
+R.estrellas = d => {
+  const P = (az, alt) => { const r = (90 - alt) / 90 * 100, a = az * Math.PI / 180; return [(-r * Math.sin(a)).toFixed(1), (-r * Math.cos(a)).toFixed(1)]; };
+  let v = `<svg viewBox="-112 -114 224 228" class="cielo" role="img" aria-label="Mapa de estrellas"><defs><radialGradient id="cg"><stop offset="0" stop-color="#3a2147"/><stop offset="1" stop-color="#1d1030"/></radialGradient></defs><circle r="102" fill="url(#cg)" stroke="#f4a6b8" stroke-width="1.5"/>`;
+  [34, 68].forEach(r => v += `<circle r="${r}" fill="none" stroke="#fff" stroke-opacity=".12"/>`);
+  [["N", 0, -105], ["E", -107, 3], ["S", 0, 112], ["O", 107, 3]].forEach(([t, x, y]) => v += `<text x="${x}" y="${y}" fill="#f4a6b8" font-size="8" text-anchor="middle">${t}</text>`);
+  CIELO.e.forEach(([n, az, alt, m]) => { const [x, y] = P(az, alt); v += `<circle cx="${x}" cy="${y}" r="${Math.max(.8, 2.7 - m * .6).toFixed(1)}" fill="#fff"/>`; if (m < 1.4 && n !== "Agena") v += `<text x="${+x > 40 ? +x - 3 : +x + 3}" y="${+y - 3}" fill="#ffd9e4" font-size="5" text-anchor="${+x > 40 ? "end" : "start"}">${n}</text>`; });
+  const col = { Moon: "#fff3c4", Mars: "#ff9a7a", Saturn: "#ffe0a3" }, nom = { Moon: "Luna", Mars: "Marte", Saturn: "Saturno" };
+  CIELO.p.forEach(([n, az, alt]) => { const [x, y] = P(az, alt); v += `<circle cx="${x}" cy="${y}" r="${n === "Moon" ? 6 : 3}" fill="${col[n] || "#fff"}"/><text x="${+x + 8}" y="${+y + 2}" fill="#ffd9e4" font-size="5">${nom[n] || n}</text>`; });
+  return `${titulo(d)}${v}</svg><p class="pie">${esc(d.fecha)}</p>${frase(d)}`;
+};
+
+R.velita = d => `${titulo(d)}<div class="papel" style="text-align:center"><svg viewBox="0 0 100 130" class="vela" aria-hidden="true"><ellipse cx="50" cy="118" rx="34" ry="7" fill="#f4c6d1"/><rect x="38" y="52" width="24" height="66" rx="4" fill="#fff" stroke="#f4a6b8" stroke-width="2"/><line x1="50" y1="52" x2="50" y2="44" stroke="#4a2233" stroke-width="2"/><path id="llama" class="llama" d="M50 12 C62 26 62 40 50 44 C38 40 38 26 50 12Z" fill="#ffb347"/></svg><p id="vtxt">${esc(d.texto)}</p><button class="btn" id="vbtn" style="margin-top:.8rem">Encender velita</button></div><div class="papel" id="vdet" hidden style="margin-top:1rem">${parrafos(d.detalle)}</div>`;
+I.velita = () => {
+  let paso = 0; const b = $("vbtn");
+  b.onclick = () => {
+    if (++paso === 1) { $("llama").classList.add("on"); $("vtxt").textContent = "Cierra los ojos, piensa tu deseo… y cuando lo tengas, pídelo."; b.textContent = "Ya pedí mi deseo"; }
+    else { $("llama").classList.remove("on"); $("vtxt").textContent = "Deseo enviado ✨"; b.hidden = true; $("vdet").hidden = false; }
+  };
+};
+
+R.acertijo = d => `${titulo(d)}<div class="papel">${parrafos(d.texto)}</div><div style="margin-top:1rem">${(d.opciones || []).map((o, i) => `<button class="acord op" data-op="${i}">${esc(o)}</button>`).join("")}</div><p id="rres" class="frase"></p>`;
+I.acertijo = d => {
+  const bs = document.querySelectorAll("#contenido [data-op]");
+  bs.forEach(b => b.onclick = () => {
+    if (+b.dataset.op === d.correcta) { b.style.background = "#fde3ea"; bs.forEach(x => x.disabled = true); $("rres").textContent = d.final || "¡Eso es!"; }
+    else { b.disabled = true; b.style.opacity = .5; $("rres").textContent = d.pista || "Casi… inténtalo otra vez."; }
+  });
+};
+
+R.sopa = d => `${titulo(d)}<p class="pie" style="margin:0 0 .8rem">Toca la primera letra y luego la última de cada palabra.</p><div id="sp" class="sopa"></div><div id="spw" class="pals"></div><p id="spf" class="frase" hidden>¡Completaste la sopa! ♡</p>`;
+I.sopa = d => {
+  const N = 12, nz = w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const W = (d.palabras || []).map(nz).sort((a, b) => b.length - a.length), rnd = rand(W.join("").length * 7919 + 13);
+  const g = Array(N * N).fill(""), dirs = [[0, 1], [1, 0], [1, 1], [-1, 1]];
+  W.forEach(w => { for (let t = 0; t < 500; t++) {
+    const [dr, dc] = dirs[Math.floor(rnd() * 4)], r = Math.floor(rnd() * N), c = Math.floor(rnd() * N), er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+    if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+    let ok = true; for (let i = 0; i < w.length; i++) { const v = g[(r + dr * i) * N + c + dc * i]; if (v && v !== w[i]) { ok = false; break; } }
+    if (ok) { for (let i = 0; i < w.length; i++) g[(r + dr * i) * N + c + dc * i] = w[i]; break; }
+  } });
+  const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; for (let i = 0; i < g.length; i++) if (!g[i]) g[i] = L[Math.floor(rnd() * 26)];
+  let hall = store.get("lau_sopa", []), ini = -1;
+  $("sp").innerHTML = g.map(l => `<button>${l}</button>`).join("");
+  const cs = [...$("sp").children];
+  const pintar = () => {
+    cs.forEach(c => c.className = ""); hall.forEach(h => h.celdas.forEach(i => cs[i].classList.add("ok"))); if (ini >= 0) cs[ini].classList.add("sel");
+    $("spw").innerHTML = W.map(w => `<span class="${hall.some(h => h.w === w) ? "hecha" : ""}">${w}</span>`).join(""); $("spf").hidden = hall.length < W.length;
+  };
+  cs.forEach((c, i) => c.onclick = () => {
+    if (ini < 0) { ini = i; return pintar(); }
+    const r0 = Math.floor(ini / N), c0 = ini % N, dr = Math.floor(i / N) - r0, dc = i % N - c0;
+    if (i !== ini && (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc))) {
+      const n = Math.max(Math.abs(dr), Math.abs(dc)) + 1, ids = [...Array(n)].map((_, k) => (r0 + Math.sign(dr) * k) * N + c0 + Math.sign(dc) * k), s = ids.map(k => g[k]).join("");
+      const w = W.find(x => x === s || x === [...s].reverse().join(""));
+      if (w && !hall.some(h => h.w === w)) { hall.push({ w, celdas: ids }); store.set("lau_sopa", hall); }
+    }
+    ini = -1; pintar();
+  });
+  pintar();
+};
+
+R.puzzle = d => `${titulo(d)}<p class="pie" style="margin:0">Toca una pieza y luego otra para intercambiarlas.</p><div id="pz"></div><p id="pzf" class="frase" hidden>${esc(d.final || "¡Lo armaste!")}</p>`;
+I.puzzle = d => {
+  const im = new Image();
+  im.onerror = () => { $("pz").outerHTML = '<div class="vacio" style="margin-top:1rem">Foto en preparación</div>'; };
+  im.onload = () => {
+    const w = im.naturalWidth, h = im.naturalHeight, C = h > w ? 3 : 4, Rw = h > w ? 4 : 3, T = C * Rw, box = $("pz");
+    box.className = "pz"; box.style.cssText = `aspect-ratio:${w}/${h};grid-template-columns:repeat(${C},1fr)`;
+    const o = [...Array(T).keys()]; do { for (let i = T - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } } while (o.every((v, i) => v === i));
+    let sel = -1;
+    const pintar = () => {
+      const ok = o.every((v, i) => v === i);
+      box.innerHTML = o.map((p, i) => `<button class="${i === sel ? "sel" : ""}" data-i="${i}" aria-label="Pieza ${i + 1}" style="background-image:url('${esc(d.src)}');background-size:${C * 100}% ${Rw * 100}%;background-position:${(p % C) / (C - 1) * 100}% ${Math.floor(p / C) / (Rw - 1) * 100}%"></button>`).join("");
+      box.classList.toggle("listo", ok); $("pzf").hidden = !ok;
+      if (!ok) box.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i; if (sel < 0) sel = i; else { [o[sel], o[i]] = [o[i], o[sel]]; sel = -1; } pintar(); });
+    };
+    pintar();
+  };
+  im.src = d.src;
+};
 
 function enlazar(n, d) {
   const q = s => document.querySelectorAll("#contenido " + s);
